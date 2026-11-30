@@ -1,0 +1,6 @@
+2026-11-30T13:49:48.411Z INFO display: 14.9" centre display (setting), size factor 0.99
+2026-11-30T13:49:48.413Z INFO renderd: socket /tmp/mgu-emu-677.sock
+2026-11-30T13:49:48.730Z INFO Spotify app ready
+2026-11-30T13:49:48.730Z INFO initialized
+2026-11-30T13:49:48.785Z INFO renderd: connected, screen 2880x960, mgu-render/1 {"version":1,"modes":["layer"],"touch":true,"controller":true,"frontGate":false,"pixmaps":true,"video":false,"zeroCopy":false,"fingers":true,"controllerHold":true,"embedBox":null,"appArea":{"x":0,"y":76,"w":2880,"h":764},"maxPixmap":2048,"refreshMhz":60000}
+2026-11-30T13:49:48.787Z INFO display: renderer placement {"x":0,"y":76,"w":2880,"h":764,"full":true,"scale":1.431,"ox":295,"oy":20} (layout full)

@@ -1,0 +1,17 @@
+{
+  "name": "idrive8-custom-apps",
+  "version": "2.0.0",
+  "description": "Spotify Connect and M-Copilot ported for BMW iDrive 8 (MGU 23w50.3-1-4, mgu-render 0.6.29) via MGU Store",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "node kit/tools/emu.js spotify --port 3000 --hmi id8",
+    "start": "node kit/tools/emu.js spotify --port 3000 --hmi id8",
+    "build": "python3 kit/tools/build.py",
+    "lint": "node kit/tools/lint.js",
+    "test": "node kit/tools/test_id8.js && node kit/tools/test_spotify.js && node kit/tools/test_spotify_auth.js && node kit/tools/test_copilot_engines.js && node kit/tools/test_copilot_signals.js && node kit/tools/test_copilot_cancel.js && node kit/tools/test_afterglow.js"
+  }
+}

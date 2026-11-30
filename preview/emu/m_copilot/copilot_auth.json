@@ -1,0 +1,9 @@
+{
+  "mode": "gemini",
+  "geminiApiKey": null,
+  "apiKey": null,
+  "sessionToken": null,
+  "paired": false,
+  "channel": "bmw_copilot_638b66b889f3d707a8fe2746",
+  "secretKey": "375d16b3b017cfc88af77468c99e6004901deef02fcbfa4a5264f0f27b176614"
+}

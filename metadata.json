@@ -1,0 +1,5 @@
+{
+  "name": "iDrive 8 Custom Apps",
+  "description": "Spotify Connect and M-Copilot recreated for BMW iDrive 8 (MGU 23w50.3-1-4, mgu-render 0.6.29) with web emulator",
+  "requestFramePermissions": []
+}

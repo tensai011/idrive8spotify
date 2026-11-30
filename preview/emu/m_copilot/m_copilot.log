@@ -1,0 +1,24 @@
+2026-11-30T13:49:49.574Z INFO display: 14.9" centre display (setting), size factor 0.99
+2026-11-30T13:49:49.576Z INFO renderd: socket /tmp/mgu-emu-677.sock
+2026-11-30T13:49:49.786Z INFO initialized
+2026-11-30T13:49:49.787Z INFO M-Copilot: on screen
+2026-11-30T13:49:49.817Z INFO M-Copilot ready
+2026-11-30T13:49:49.817Z INFO signal CDS subscribed
+2026-11-30T13:49:49.817Z INFO signal Vehicle2 subscribed
+2026-11-30T13:49:49.817Z INFO signal CDS2 subscribed
+2026-11-30T13:49:49.817Z INFO signal VehicleInformation subscribed
+2026-11-30T13:49:49.819Z INFO signal VehicleCondition subscribed
+2026-11-30T13:49:49.819Z INFO signal FES subscribed
+2026-11-30T13:49:49.819Z INFO signal TPMS subscribed
+2026-11-30T13:49:49.819Z INFO signal EnvironmentalInformation subscribed
+2026-11-30T13:49:49.819Z INFO signal KombiIF subscribed
+2026-11-30T13:49:49.819Z INFO signal Vehicle subscribed
+2026-11-30T13:49:49.820Z INFO signal MDrive subscribed
+2026-11-30T13:49:49.820Z INFO signal Climate2 subscribed
+2026-11-30T13:49:49.820Z INFO signal Efficiencytainment2 subscribed
+2026-11-30T13:49:49.820Z INFO signal LSCDataSink subscribed
+2026-11-30T13:49:49.820Z INFO signal CheckControlMaster subscribed
+2026-11-30T13:49:49.820Z INFO signal KombiInterface_2 subscribed
+2026-11-30T13:49:49.839Z INFO renderd: connected, screen 2880x960, mgu-render/1 {"version":1,"modes":["layer"],"touch":true,"controller":true,"frontGate":false,"pixmaps":true,"video":false,"zeroCopy":false,"fingers":true,"controllerHold":true,"embedBox":null,"appArea":{"x":0,"y":76,"w":2880,"h":764},"maxPixmap":2048,"refreshMhz":60000}
+2026-11-30T13:49:49.847Z INFO display: renderer placement {"x":0,"y":76,"w":2880,"h":764,"full":true,"scale":1.431,"ox":295,"oy":20} (layout full)
+2026-11-30T13:49:49.849Z INFO demo data on
