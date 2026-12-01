@@ -1,0 +1,36 @@
+2026-12-01T08:59:01.875Z INFO starting spotify 2.0.0
+2026-12-01T08:59:01.904Z INFO display: 14.9" centre display (setting), size factor 0.99
+2026-12-01T08:59:01.904Z INFO display: no mgu-renderd socket - software rendering until it appears
+2026-12-01T08:59:01.905Z INFO uplink: no lease in /app/applet (uplink offline or not installed); dns 1.1.1.1,8.8.8.8
+2026-12-01T08:59:01.907Z INFO screen resources done
+2026-12-01T08:59:01.908Z INFO settings screen done
+2026-12-01T08:59:01.908Z INFO app start done
+2026-12-01T08:59:01.909Z INFO entry point SPOTIFY_ENTRY ENABLED
+2026-12-01T08:59:01.909Z INFO entry points done
+2026-12-01T08:59:01.909Z INFO initialized (start reason ENTRY_POINT, foreground=true)
+2026-12-01T08:59:01.910Z INFO registered active
+2026-12-01T08:59:01.910Z FATAL exit code 1 rss=131MB
+2026-12-01T08:59:14.815Z INFO starting spotify 2.0.0
+2026-12-01T08:59:14.844Z INFO display: 14.9" centre display (setting), size factor 0.99
+2026-12-01T08:59:14.844Z INFO display: no mgu-renderd socket - software rendering until it appears
+2026-12-01T08:59:14.844Z INFO uplink: no lease in /app/applet (uplink offline or not installed); dns 1.1.1.1,8.8.8.8
+2026-12-01T08:59:14.846Z INFO screen resources done
+2026-12-01T08:59:14.847Z INFO settings screen done
+2026-12-01T08:59:14.847Z INFO app start done
+2026-12-01T08:59:14.847Z INFO entry point SPOTIFY_ENTRY ENABLED
+2026-12-01T08:59:14.847Z INFO entry points done
+2026-12-01T08:59:14.847Z INFO registered active
+2026-12-01T08:59:14.848Z INFO initialized (start reason ENTRY_POINT, foreground=true)
+2026-12-01T08:59:14.849Z FATAL exit code 1 rss=133MB
+2026-12-01T08:59:29.529Z INFO starting spotify 2.0.0
+2026-12-01T08:59:29.557Z INFO display: 14.9" centre display (setting), size factor 0.99
+2026-12-01T08:59:29.557Z INFO display: no mgu-renderd socket - software rendering until it appears
+2026-12-01T08:59:29.558Z INFO uplink: no lease in /app/applet (uplink offline or not installed); dns 1.1.1.1,8.8.8.8
+2026-12-01T08:59:29.559Z INFO screen resources done
+2026-12-01T08:59:29.560Z INFO settings screen done
+2026-12-01T08:59:29.560Z INFO app start done
+2026-12-01T08:59:29.561Z INFO entry point SPOTIFY_ENTRY ENABLED
+2026-12-01T08:59:29.561Z INFO entry points done
+2026-12-01T08:59:29.561Z INFO registered active
+2026-12-01T08:59:29.561Z INFO initialized (start reason ENTRY_POINT, foreground=true)
+2026-12-01T08:59:29.583Z INFO exit code 0 rss=136MB

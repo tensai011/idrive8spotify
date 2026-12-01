@@ -568,6 +568,8 @@ async function run(impl) {
         throw e;
     }
 }
+const FOREGROUND_REASONS = ['ENTRY_POINT', 'LUM', 'BOOKMARK', 'START_WIDGET', 'TRIGGER_HMI', 'SPEECH_COMMAND'];
+
 async function runInner(impl) {
     const app = new OnlineApp();
     log.info('starting ' + SPEC.id + ' ' + SPEC.version);
@@ -576,16 +578,39 @@ async function runInner(impl) {
         const missing = JSON.parse(fs.readFileSync(path.join(__dirname, 'missing-interfaces.json'), 'utf8'));
         Object.keys(missing).forEach((i) => log.warn('this unit has no ' + i + ' - running without it: ' + missing[i]));
     } catch (e) { /* none missing */ }
-    // lifecycle as BMW's M Laptimer does it: report ACTIVE as soon as the app
-    // status channel is up (otherwise MainApp stops the app right after start),
-    // report HMI visibility, and exit when MainApp asks us to shut down
+    // lifecycle: attach listeners before app.start() as iDrive 8 oap-sdk emits 'initialized'
+    // asynchronously after start(), report ACTIVE before initialized() on foreground starts,
+    // report HMI visibility, and destroy bundles on shutdown.
     const active = () => {
         if (!app._initialized || !app._appStatusService) return Promise.resolve();
         return Promise.resolve().then(() => app.registerActive())
             .then(() => log.info('registered active')).catch((e) => log.warn('registerActive: ' + e));
     };
     app.on('appStatusProxyReady', active);
-    app.on('shutdown', () => { log.info('shutdown requested by MainApp'); setTimeout(() => process.exit(0), 200); });
+    let shutdownPromise = null;
+    app.on('shutdown', (reason) => {
+        if (shutdownPromise) return shutdownPromise;
+        log.info('shutdown requested by MainApp' + (reason ? ' (' + JSON.stringify(reason) + ')' : ''));
+        shutdownPromise = Promise.resolve()
+            .then(() => (app.destroyBundles ? app.destroyBundles().catch((e) => log.warn('destroyBundles: ' + e)) : null))
+            .then(() => setTimeout(() => process.exit(0), 200));
+        return shutdownPromise;
+    });
+    app.on('error', (e) => log.warn('OnlineApp error: ' + (e && e.message || e)));
+    let initResolve;
+    const initializedEvent = new Promise((res) => { initResolve = res; });
+    app.on('initialized', () => initResolve('event'));
+    let pendingEntryUuid = null;
+    let onEntryExecute = null;
+    let onVisibilityChange = null;
+    app.on('entryPointExecute', (uuid, reason, name) => {
+        log.info('entry point ' + name + ' (' + reason + ')');
+        if (onEntryExecute) onEntryExecute(uuid);
+        else pendingEntryUuid = uuid;
+    });
+    app.on('changeVisibility', (data) => {
+        if (onVisibilityChange) onVisibilityChange(data);
+    });
     // home-screen widget: MainApp hands it over (now or whenever one is placed)
     const widget = new Widget(SPEC.startWidget);
     if (SPEC.startWidget) {
@@ -593,6 +618,14 @@ async function runInner(impl) {
         app.on('startWidgetInitialized', (rhmiApp) => { log.info('widget initialized'); widget.attach(rhmiApp); });
     }
     await app.start();
+    if (!app.rhmiApplication) {
+        await Promise.race([
+            initializedEvent,
+            new Promise((res) => setTimeout(() => res('timeout'), 15000)),
+        ]);
+    } else {
+        await Promise.race([initializedEvent, new Promise((res) => setImmediate(() => res('tick')))]);
+    }
     const settings = new Settings(SPEC.settings);
     // impl.background(bg): what the app does with or without its screens (app.json "autostart": true, an app the
     // platform starts by itself); bg = { app, log, settings, signals, spec, dataDir }. What it returns is
@@ -602,7 +635,13 @@ async function runInner(impl) {
         try {
             background = await impl.background({ app, log, settings, signals: require('./signals'), spec: SPEC, dataDir: DATA_DIR });
         } catch (e) { log.error('background start: ' + (e && e.stack || e)); }
-        if (!app.rhmiApplication) { log.info('no screens for this start: running in the background'); return; }
+        if (!app.rhmiApplication) {
+            log.info('no screens for this start: running in the background');
+            if (typeof app.initialized === 'function') {
+                try { await app.initialized(); } catch (e) { log.warn('initialized (background): ' + e); }
+            }
+            return;
+        }
     }
     if (!app.rhmiApplication) {
         // The SDK did not create the app's screens: nothing can be shown. Stay up (idle) rather than throw: a
@@ -611,6 +650,9 @@ async function runInner(impl) {
             'Causes: the SDK config has rhmiLoadingEnabled off (an SDK extracted from a newer donor app; build.py ' +
             'turns it on - rebuild the app), a CONFIG_STATE start, or the HMI could not load the app\'s resources ' +
             '(see the SDK_ lines above). Idle until MainApp stops it.');
+        if (typeof app.initialized === 'function') {
+            try { await app.initialized(); } catch (e) { log.warn('initialized (no rhmi): ' + e); }
+        }
         return;
     }
     const ui = new Ui(app);
@@ -756,6 +798,9 @@ async function runInner(impl) {
     };
     if (display.gpu) display.gpu.on('ready', ensureFrontCcu);
     display.onLayout(ensureFrontCcu);
+    onVisibilityChange = (data) => {
+        if (data && data.visible === false) tracked.forEach((s) => ui._setVisible(s.name, false));
+    };
     ui.rhmi.on('applicationStackChanged', (stack) => {
         const shown = stack && Object.keys(stack).length > 0 && ('ROOT_APP' in stack);
         if (app._initialized && app._appStatusService) {
@@ -772,8 +817,8 @@ async function runInner(impl) {
         });
     });
 
-    // entry points (tiles): map them to the main screen once, up front, like
-    // BMW's own apps do; a tap then only opens the mapped state
+    // entry points (tiles): initialize, map to the main screen, and enable like
+    // BMW's own ID8/ID7 apps do; a tap then opens the mapped state
     const mainName = (SPEC.screens && SPEC.screens[0] && SPEC.screens[0].name) || 'MAIN';
     let entryUuids = [];
     try {
@@ -782,9 +827,6 @@ async function runInner(impl) {
     } catch (e) { log.warn('no rhmiData/application.json: ' + e); }
     const mainState = ui.comp(mainName);
     const mapped = {};
-    await Promise.all(entryUuids.map((uuid) => ui.rhmi.mapEntryState(uuid, mainState)
-        .then(() => { mapped[uuid] = true; log.info('mapped entry ' + uuid + ' -> ' + mainName); })
-        .catch((e) => log.error('map entry state', e))));
     let opening = null;
     // tries: right after a tap started the app the HMI can still refuse the state (INVALID_UUID /
     // INVALID_COMPONENTID) - then it is asked again, 0.8 s apart, instead of needing a second tap
@@ -808,10 +850,7 @@ async function runInner(impl) {
     };
     // a tap on the home-screen widget opens the app
     widget.onTap(() => { if (entryUuids[0]) openEntry(entryUuids[0]); });
-    app.on('entryPointExecute', (uuid, reason, name) => {
-        log.info('entry point ' + name + ' (' + reason + ')');
-        openEntry(uuid);
-    });
+    onEntryExecute = (uuid) => openEntry(uuid, 6);
 
     // never let a UI call that the HMI does not answer block the app start:
     // MainApp shows "loading app" until initialized() is called
@@ -825,21 +864,52 @@ async function runInner(impl) {
     // push every screen's rows to the HMI once (BMW apps do this via
     // updateResources before opening a state); until then the HMI has no rows
     // and lists render empty
-    // (menu screens only: doing it on a canvas screen before its first image
-    // makes every later createResourceHandles fail with INVALID_VALUE)
-    await step('screen resources', Promise.all((SPEC.screens || []).filter((s) => s.kind !== 'canvas')
+    // (on ID7, menu screens only: doing it on a canvas screen before its first image
+    // makes every later createResourceHandles fail with INVALID_VALUE; on ID8 MAIN uses GPU overlay)
+    await step('screen resources', Promise.all((SPEC.screens || []).filter((s) => ui.isId8 || s.kind !== 'canvas')
         .concat(SPEC.settings && SPEC.settings.length ? [{ name: 'SETTINGS' }] : [])
         .map((s) => ui.comp(s.name)).filter((st) => st && st.updateResources)
         .map((st) => st.updateResources())), 4000);
     await step('settings screen', wireSettings(ctx), 3000);
     if (impl && impl.start) await step('app start', Promise.resolve().then(() => impl.start(ctx)), 5000);
+    const initEntryPoints = async () => {
+        const eps = (typeof app.getEntryPoints === 'function' ? app.getEntryPoints() : []) || [];
+        let initializedAny = false;
+        for (const ep of eps) {
+            const d = ep.getDescription && ep.getDescription();
+            const uuid = d && d.uuid;
+            if (!uuid || (entryUuids.length && entryUuids.indexOf(uuid) < 0)) continue;
+            await ep.init();
+            await ui.rhmi.mapEntryState(uuid, mainState);
+            mapped[uuid] = true;
+            await ep.setAvailability('ENABLED');
+            log.info('entry point ' + (d.name || uuid) + ' ENABLED');
+            initializedAny = true;
+        }
+        if (!initializedAny) {
+            await Promise.all(entryUuids.map((uuid) => ui.rhmi.mapEntryState(uuid, mainState)
+                .then(() => { mapped[uuid] = true; log.info('mapped entry ' + uuid + ' -> ' + mainName); })
+                .catch((e) => log.error('map entry state', e))));
+        }
+    };
+    await step('entry points', initEntryPoints(), 5000);
+    const visData = app.getVisibilityData && app.getVisibilityData();
+    const startReason = (visData && visData.reason) || app.startReason;
+    const foregroundStart = FOREGROUND_REASONS.indexOf(String(startReason)) >= 0;
+    if (foregroundStart && typeof app.registerActive === 'function') {
+        try {
+            Promise.resolve(app.registerActive())
+                .then(() => log.info('registered active'))
+                .catch((e) => log.warn('registerActive: ' + e));
+        } catch (e) { log.warn('registerActive: ' + e); }
+    }
     await app.initialized();
     active();
-    log.info('initialized (start reason ' + app.startReason + ')');
-    // launched by a tile tap / bookmark: the execute event came before we
-    // listened, so open the screen ourselves (M Laptimer does the same)
-    const lastEntry = app.getLastExecutedEntryPointUuid && app.getLastExecutedEntryPointUuid();
-    if (lastEntry && ['ENTRY_POINT', 'BOOKMARK', 'LUM'].indexOf(String(app.startReason)) >= 0) openEntry(lastEntry, 6);
+    log.info('initialized (start reason ' + startReason + ', foreground=' + foregroundStart + ')');
+    // launched by a tile tap / bookmark: open the executed entry point
+    const lastEntry = pendingEntryUuid || (app.getLastExecutedEntryPointUuid && app.getLastExecutedEntryPointUuid());
+    if (lastEntry) openEntry(lastEntry, 6);
+    else if (foregroundStart && entryUuids[0]) openEntry(entryUuids[0], 6);
     process.on('unhandledRejection', (e) => log.error('unhandled', e));
     return ctx;
 }

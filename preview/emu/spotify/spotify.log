@@ -4,3 +4,43 @@
 2026-11-30T13:49:48.730Z INFO initialized
 2026-11-30T13:49:48.785Z INFO renderd: connected, screen 2880x960, mgu-render/1 {"version":1,"modes":["layer"],"touch":true,"controller":true,"frontGate":false,"pixmaps":true,"video":false,"zeroCopy":false,"fingers":true,"controllerHold":true,"embedBox":null,"appArea":{"x":0,"y":76,"w":2880,"h":764},"maxPixmap":2048,"refreshMhz":60000}
 2026-11-30T13:49:48.787Z INFO display: renderer placement {"x":0,"y":76,"w":2880,"h":764,"full":true,"scale":1.431,"ox":295,"oy":20} (layout full)
+2026-12-01T08:55:48.735Z INFO display: 14.9" centre display (setting), size factor 0.99
+2026-12-01T08:55:48.737Z INFO renderd: socket /tmp/mgu-emu-86.sock
+2026-12-01T08:55:49.068Z INFO Spotify app ready
+2026-12-01T08:55:49.068Z INFO initialized
+2026-12-01T08:55:49.110Z INFO renderd: connected, screen 2880x960, mgu-render/1 {"version":1,"modes":["layer"],"touch":true,"controller":true,"frontGate":false,"pixmaps":true,"video":false,"zeroCopy":false,"fingers":true,"controllerHold":true,"embedBox":null,"appArea":{"x":0,"y":76,"w":2880,"h":764},"maxPixmap":2048,"refreshMhz":60000}
+2026-12-01T08:55:49.111Z INFO display: renderer placement {"x":0,"y":76,"w":2880,"h":764,"full":true,"scale":1.431,"ox":295,"oy":20} (layout full)
+2026-12-01T08:55:50.231Z INFO renderd: on screen
+2026-12-01T08:55:59.358Z INFO display: 1 fps sent, renderer 1 fps, 0.70 ms per frame (max 0.5)
+2026-12-01T08:57:33.707Z INFO display: 0 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)
+2026-12-01T08:57:43.739Z INFO display: 1 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)
+2026-12-01T08:57:44.385Z INFO display: 14.9" centre display (setting), size factor 0.99
+2026-12-01T08:57:44.386Z INFO renderd: socket /tmp/mgu-emu-86.sock
+2026-12-01T08:57:44.680Z INFO Spotify app ready
+2026-12-01T08:57:44.680Z INFO initialized
+2026-12-01T08:57:44.722Z INFO renderd: connected, screen 2880x960, mgu-render/1 {"version":1,"modes":["layer"],"touch":true,"controller":true,"frontGate":false,"pixmaps":true,"video":false,"zeroCopy":false,"fingers":true,"controllerHold":true,"embedBox":null,"appArea":{"x":0,"y":76,"w":2880,"h":764},"maxPixmap":2048,"refreshMhz":60000}
+2026-12-01T08:57:44.724Z INFO display: renderer placement {"x":0,"y":76,"w":2880,"h":764,"full":true,"scale":1.431,"ox":295,"oy":20} (layout full)
+2026-12-01T08:57:47.529Z INFO display: no frame taken by the renderer 2 s after showing - the last frame drawn in the HMI too
+2026-12-01T08:57:54.882Z INFO display: 1 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)
+2026-12-01T08:58:04.917Z INFO display: 1 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)
+2026-12-01T08:58:14.952Z INFO display: 1 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)
+2026-12-01T08:58:24.617Z INFO display: 14.9" centre display (setting), size factor 0.99
+2026-12-01T08:58:24.618Z INFO renderd: socket /tmp/mgu-emu-86.sock
+2026-12-01T08:58:24.942Z INFO Spotify app ready
+2026-12-01T08:58:24.942Z INFO initialized
+2026-12-01T08:58:24.985Z INFO renderd: connected, screen 2880x960, mgu-render/1 {"version":1,"modes":["layer"],"touch":true,"controller":true,"frontGate":false,"pixmaps":true,"video":false,"zeroCopy":false,"fingers":true,"controllerHold":true,"embedBox":null,"appArea":{"x":0,"y":76,"w":2880,"h":764},"maxPixmap":2048,"refreshMhz":60000}
+2026-12-01T08:58:24.986Z INFO display: renderer placement {"x":0,"y":76,"w":2880,"h":764,"full":true,"scale":1.431,"ox":295,"oy":20} (layout full)
+2026-12-01T08:58:27.295Z INFO display: no frame taken by the renderer 2 s after showing - the last frame drawn in the HMI too
+2026-12-01T08:58:35.128Z INFO display: 1 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)
+2026-12-01T08:58:45.159Z INFO display: 1 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)
+2026-12-01T08:58:55.195Z INFO display: 1 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)
+2026-12-01T08:59:05.231Z INFO display: 1 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)
+2026-12-01T08:59:09.194Z INFO display: 14.9" centre display (setting), size factor 0.99
+2026-12-01T08:59:09.196Z INFO renderd: socket /tmp/mgu-emu-86.sock
+2026-12-01T08:59:09.532Z INFO Spotify app ready
+2026-12-01T08:59:09.532Z INFO initialized
+2026-12-01T08:59:09.572Z INFO renderd: connected, screen 2880x960, mgu-render/1 {"version":1,"modes":["layer"],"touch":true,"controller":true,"frontGate":false,"pixmaps":true,"video":false,"zeroCopy":false,"fingers":true,"controllerHold":true,"embedBox":null,"appArea":{"x":0,"y":76,"w":2880,"h":764},"maxPixmap":2048,"refreshMhz":60000}
+2026-12-01T08:59:09.574Z INFO display: renderer placement {"x":0,"y":76,"w":2880,"h":764,"full":true,"scale":1.431,"ox":295,"oy":20} (layout full)
+2026-12-01T08:59:12.376Z INFO display: no frame taken by the renderer 2 s after showing - the last frame drawn in the HMI too
+2026-12-01T08:59:19.763Z INFO display: 1 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)
+2026-12-01T08:59:29.802Z INFO display: 1 fps sent, renderer 1 fps, 0.58 ms per frame (max 0.9)

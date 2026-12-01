@@ -34,44 +34,50 @@ LANGS = ['ar_AE', 'cs_CZ', 'da_DK', 'de_DE', 'el_GR', 'en_GB', 'en_US', 'es_ES',
 NATIVE = ['certmgr', 'codings', 'ecu', 'nare_logging', 'necemapaths', 'personalization',
           'smrf-native-cpp', 'someip', 'wscpp-client']
 
-# Platform proxies every OAP app needs (same set BMW's apps declare).
+# Platform proxies every OAP app needs (union of iDrive 7 and iDrive 8 MainApp-21 interfaces;
+# fit_to_unit trims ID8-only entries on ID7 head units against /etc/oap/someip/someip-interfaces.json).
 PLATFORM_PROXIES = {
+    "de.bmw.infotainment.certification.Certification": "*",
     "de.bmw.infotainment.hmi.entrypoint.EntryPoint": "*",
     "de.bmw.infotainment.hmi.entrypoint.EntryPointManager": "*",
+    "de.bmw.infotainment.hmi.entrypoint2.EntryPoint2": "*",
+    "de.bmw.infotainment.hmi.entrypoint2.EntryPointManager2": "*",
+    "de.bmw.infotainment.hmi.hmicontext.HMIContext": {"instances": ["HMI_CID"], "attributes": {"currentDisplayLanguage": "rs"}},
+    "de.bmw.infotainment.hmi.hmicontext2.HMIContext2": {"instances": ["1"], "attributes": {"currentDisplayLanguage": "rs"}},
     "de.bmw.infotainment.hmi.remote.RemoteHmi": "*",
     "de.bmw.infotainment.hmi.remote.RemoteHmiApplication": "*",
+    "de.bmw.infotainment.hmi.remote2.RemoteHmi2": "*",
+    "de.bmw.infotainment.hmi.remote2.RemoteHmiApplication2": "*",
     "de.bmw.infotainment.hmi.resourcemanagement.ResourceBundle": "*",
     "de.bmw.infotainment.hmi.resourcemanagement.ResourceManager": "*",
     "de.bmw.infotainment.hmi.resourcemanagement.StringBundle": "*",
+    "de.bmw.infotainment.hmi.resourcemanagement2.ResourceBundle2": "*",
+    "de.bmw.infotainment.hmi.resourcemanagement2.ResourceManager2": "*",
+    "de.bmw.infotainment.hmi.resourcemanagement2.StringBundle2": "*",
+    "de.bmw.infotainment.hmi.usecasemanagement.UseCaseContext": "*",
     "de.bmw.infotainment.hmi.usecasemanagement.UseCaseInstance": "*",
     "de.bmw.infotainment.hmi.usecasemanagement.UseCaseProvider": "*",
-    "de.bmw.infotainment.hmi.usecasemanagement.UseCaseRegistry": {
-        "attributes": {"useCaseIds": "r"}, "broadcasts": ["registryUpdate"], "instances": "*", "methods": ["getProvider"]},
-    "de.bmw.infotainment.lifecycle.lifecycle.Lifecycle": {"attributes": {"powerStateDetailed": "rs"}, "instances": "Front"},
+    "de.bmw.infotainment.hmi.usecasemanagement.UseCaseRegistry": "*",
     "de.bmw.infotainment.personalization.SessionManager": "*",
-    "de.bmw.infotainment.personalization.UserAccount": {
-        "attributes": {"firstName": "rs", "gcid": "rs", "id": "r", "name": "rs", "type": "r"},
-        "broadcasts": ["requestUpdateConnectedDriveCredentials"], "instances": "*"},
-    "de.bmw.infotainment.dataprivacy.privacysettings.PrivacySettings": {
-        "attributes": {"allSettings": "rs"}, "instances": "1",
-        "methods": ["addOrUpdateSetting", "setDynamicAvailable", "setDynamicEnable"]},
     "de.bmw.infotainment.telematic.oap.AppBookmarks": {"instances": ["${userId}"], "methods": ["registerBookmark"]},
+    "de.bmw.infotainment.telematic.oap.AppStatus": "*",
     "de.bmw.infotainment.telematic.oap.PrivateEntryPoint": {
         "instances": ["${userId}"], "methods": ["registerEntryPoint", "unregisterEntryPoint", "setSelected", "setAvailability"]},
+    "de.bmw.infotainment.telematic.oap.PrivateEntryPoint2": {
+        "instances": ["${userId}"], "methods": ["genericMethod"]},
     "de.bmw.infotainment.telematic.oap.WakeUpOnDemand": {"instances": ["${userId}"], "methods": ["registerParticipant", "unregisterParticipant"]},
     "de.bmw.infotainment.telematic.oap.WodControl": {"instances": "${userId}", "methods": ["offerService", "stopOfferingService"]},
     "de.bmw.infotainment.telematic.oapcontroller.OAPController": "*",
     "de.bmw.infotainment.telematic.provisioning.Provisioning": {
         "broadcasts": ["provisioningDataJSON"], "instances": "1", "methods": ["getValueJSON", "setFilterForProvisioningData"]},
-    "de.bmw.infotainment.vehicle.Vehicle": {"attributes": {"statusNewCurrentUnitsStatusExt": "rs"}, "instances": "1"},
-    "de.bmw.infrastructure.EnvironmentalInformation": {"attributes": {"UnitBN2020": "rs"}, "instances": "1"},
+    "de.bmw.infotainment.vehicle.Vehicle": "*",
+    "de.bmw.infrastructure.EnvironmentalInformation": "*",
     "org.genivi.nodestatemanager.Consumer": {
         "broadcasts": ["ShutdownEvents", "SessionStateChanged"], "instances": "NSMConsumer",
         "methods": ["LifecycleRequestComplete", "RegisterShutdownClient", "UnRegisterShutdownClient"]},
 }
 PLATFORM_SERVICES = {
     "de.bmw.infotainment.telematic.oap.AppStatus": {"instances": ["${userId}"]},
-    "de.bmw.infotainment.telematic.oap.TriggersControl": {"instances": ["${userId}"]},
 }
 
 # property ids (RhmiConstants): Enabled=1 Visible=2 Focusable=3 ParentState=9
@@ -342,8 +348,14 @@ def build_ui(spec, language='en', hmi='ID7'):
                 settings_items(items)
             groups.append(('List', items))
         tid = nid()
-        groups.append(('Titlebar', [(tid, [f'            <component id="{tid}" type="title"/>'],
-                                     {'type': 'title', 'name': scr['name'] + '_TITLE', 'rows': [text_row(scr['name'] + '_TITLE', scr.get('title', spec['title']))]})]))
+        title_xml = ([f'            <component id="{tid}" type="title">',
+                      '                <property id="2" value="1"/>',
+                      '            </component>'] if is_id8 else [f'            <component id="{tid}" type="title"/>'])
+        title_json = {'type': 'title', 'name': scr['name'] + '_TITLE',
+                      'rows': [text_row(scr['name'] + '_TITLE', scr.get('title', spec['title']))]}
+        if is_id8:
+            title_json['properties'] = {'Visible': {'value': 1, 'type': 'UInt'}}
+        groups.append(('Titlebar', [(tid, title_xml, title_json)]))
         for gname, items in groups:
             gid = nid()
             x.append(f'        <layoutGroup id="{gid}" name="{gname}">')
@@ -575,7 +587,7 @@ def build(app_id, language='en'):
             'maxDiskUsage': spec.get('maxDiskUsage', 20971520), 'cpuLimit': spec.get('cpuLimit', 60),
             'memoryThresholdKB': spec.get('memoryKB', 196608), 'priority': 'PRIO_LOW',
             'visibility': 'FOREGROUND', 'latencyClass': 'FOREGROUND', 'loggingId': spec['loggingId'],
-            'userLoginRequired': False, 'backgroundPriority': 200, 'someipManifest': 'manifest.json',
+            'userLoginRequired': False, 'backgroundPriority': 150, 'someipManifest': 'manifest.json',
         },
     }
     if spec.get('mguNeeds'):
@@ -591,7 +603,8 @@ def build(app_id, language='en'):
     json.dump(pkg, open(os.path.join(src, 'package.json'), 'w', encoding='utf-8', newline='\n'), indent=2)
     json.dump(manifest, open(os.path.join(src, 'manifest.json'), 'w', encoding='utf-8', newline='\n'), indent=2)
     shutil.copy(os.path.join(KIT, 'platform', 'permissions.json'), os.path.join(src, 'permissions.json'))
-    json.dump({'name': app_id, 'version': ver, 'lockfileVersion': 1}, open(os.path.join(src, 'npm-shrinkwrap.json'), 'w', encoding='utf-8', newline='\n'))
+    json.dump({'name': app_id, 'version': ver, 'lockfileVersion': 1, 'requires': True, 'dependencies': {}},
+              open(os.path.join(src, 'npm-shrinkwrap.json'), 'w', encoding='utf-8', newline='\n'))
     # the SDK merges this over its own config. Newer SDKs (27.x, extracted from a newer donor app) build the app's
     # screens and entry point only with these on, and some donors ship them off: the app then has no screens and
     # crashed (issue #39). Older SDKs (24.x) ignore them.
@@ -668,6 +681,7 @@ def build(app_id, language='en'):
                 'icon': icon, 'insertionStateId': 20974, 'insertionFocusId': 2, 'insertionMode': 'INSERT_BELOW',
                 'insertionOrder': 0, 'insertionPriority': 0, 'previewType': 'NONE', 'bookmarkable': True,
                 'private': False, 'appearance': 'DEFAULT', 'isGroupHeader': False, 'insertionGroup': 0,
+                'availability': 'ENABLED',
             }],
         },
     }

@@ -62,6 +62,45 @@ test('built dist packages contain valid ID8 + ID7 RHMI and Store metadata', () =
         assert.ok(/widget="LT_Button_MediaEntry_1Row"/.test(id8XmlRaw), id + ' ID8 xml uses LT_Button_MediaEntry_1Row');
         assert.ok(/widget="LT_ScrollLabel"/.test(id8XmlRaw), id + ' ID8 xml uses LT_ScrollLabel');
         assert.ok(!/<property id="9"/.test(id8XmlRaw), id + ' ID8 xml omits ParentState (id=9)');
+        assert.ok(/type="title">\s*<property id="2" value="1"\/>/.test(id8XmlRaw), id + ' ID8 xml title has Visible=1');
+
+        const ep0 = appJson.application && appJson.application.entryPoints && appJson.application.entryPoints[0];
+        assert.strictEqual(ep0 && ep0.availability, 'ENABLED', id + ' entryPoint[0] availability ENABLED');
+
+        const manifest = JSON.parse(execFileSync('tar', ['-xOf', tgzPath, 'package/manifest.json'], { encoding: 'utf8' }));
+        const requiredProxies = [
+            'de.bmw.infotainment.certification.Certification',
+            'de.bmw.infotainment.hmi.entrypoint2.EntryPoint2',
+            'de.bmw.infotainment.hmi.entrypoint2.EntryPointManager2',
+            'de.bmw.infotainment.hmi.hmicontext.HMIContext',
+            'de.bmw.infotainment.hmi.hmicontext2.HMIContext2',
+            'de.bmw.infotainment.hmi.remote2.RemoteHmi2',
+            'de.bmw.infotainment.hmi.remote2.RemoteHmiApplication2',
+            'de.bmw.infotainment.hmi.resourcemanagement2.ResourceBundle2',
+            'de.bmw.infotainment.hmi.resourcemanagement2.ResourceManager2',
+            'de.bmw.infotainment.hmi.resourcemanagement2.StringBundle2',
+            'de.bmw.infotainment.hmi.usecasemanagement.UseCaseContext',
+            'de.bmw.infotainment.telematic.oap.PrivateEntryPoint2',
+            'de.bmw.infotainment.telematic.oap.AppStatus',
+        ];
+        for (const iface of requiredProxies) {
+            assert.ok(manifest.proxies && manifest.proxies[iface], id + ' manifest missing proxy ' + iface);
+        }
+        assert.strictEqual(manifest.services && manifest.services['de.bmw.infotainment.telematic.oap.TriggersControl'], undefined, id + ' omits unused TriggersControl');
+
+        const perms = JSON.parse(execFileSync('tar', ['-xOf', tgzPath, 'package/permissions.json'], { encoding: 'utf8' }));
+        const aclKeys = (perms.masterAccessTable || []).map((e) => e.domain + '|' + e.interfaceName);
+        for (const reqAcl of [
+            'hmi.entrypoint2|de/bmw/infotainment/hmi/entrypoint2/EntryPointManager2',
+            'hmi.resourcemanagement2|de/bmw/infotainment/hmi/resourcemanagement2/ResourceManager2',
+            'hmi.resourcemanagement2|de/bmw/infotainment/hmi/resourcemanagement2/StringBundle2',
+            'hmi.usecasemanagement|de/bmw/infotainment/hmi/usecasemanagement/UseCaseContext',
+            'telematic.oapcontroller|de/bmw/infotainment/telematic/oapcontroller/OAPController',
+            'de.bmw.infotainment.telematic.oap.appstart|de/bmw/infotainment/telematic/oap/appstart/AppStart',
+            'de.bmw.infotainment.telematic.oap.privateEntryPoint_${APPNAME}|de/bmw/infotainment/telematic/oap/privateentrypoint/PrivateEntryPoint',
+        ]) {
+            assert.ok(aclKeys.includes(reqAcl), id + ' permissions missing ' + reqAcl);
+        }
 
         const id8Raw = fs.readFileSync(id8JsonPath, 'utf8');
         const id8 = JSON.parse(id8Raw);
@@ -80,6 +119,10 @@ test('built dist packages contain valid ID8 + ID7 RHMI and Store metadata', () =
         };
         walk(id8);
     }
+
+    const repo = JSON.parse(fs.readFileSync(path.join(ROOT, 'mgu-repo.json'), 'utf8'));
+    assert.strictEqual(repo.shared, undefined, 'mgu-repo.json shared must live under apps.build.shared');
+    assert.ok(Array.isArray(repo.apps && repo.apps.build && repo.apps.build.shared) && repo.apps.build.shared.includes('kit/runtime/'), 'mgu-repo.json has apps.build.shared');
 });
 
 test('RenderClient prioritizes mgu-render socket, parses 13-word X_READY, and premultiplies RGBA in native mode', () => {
@@ -272,9 +315,97 @@ test('Ui + wireSettings map ID8 cells, skip checked/selected, and cycle settings
     assert.strictEqual(vals.theme, 'm');
     assert.ok(calls.some((c) => c[1] === 'SET_THEME' && c[3] === 'FrequencyText' && c[4] === 'M Tricolour'));
 
-    // Also verify FrontCCU interface name and registerActive initialization guard in mgu.js
+    // Also verify FrontCCU interface name and ID8 OnlineApp lifecycle hooks in mgu.js
     assert.ok(src.includes('if (!app._initialized || !app._appStatusService) return Promise.resolve();'));
     assert.ok(src.includes('de.bmw.infotainment.controlelements.FrontCCU'));
+    assert.ok(src.includes("app.on('initialized'"));
+    assert.ok(src.includes('ep.init()') && src.includes("ep.setAvailability('ENABLED')"));
+    assert.ok(src.includes('app.getVisibilityData'));
+});
+
+test('mgu.js waits for async initialized event, enables EntryPoint, registers active, and opens MAIN on ID8', async () => {
+    const EventEmitter = require('events');
+    const Module = require('module');
+    const stage = path.join(ROOT, 'dist', 'spotify', 'source');
+    const appJson = JSON.parse(fs.readFileSync(path.join(stage, 'rhmiData', 'application.json'), 'utf8'));
+    const epUuid = appJson.application.entryPoints[0].uuid;
+
+    const trace = [];
+    const comps = {};
+    const makeComp = (name) => (comps[name] || (comps[name] = Object.assign(new EventEmitter(), {
+        name,
+        type: /^(BTN|SET)_/.test(name) ? 'button' : 'label',
+        setValue: () => Promise.resolve(),
+        setProperty: () => Promise.resolve(),
+        updateResources: () => { trace.push('updateResources:' + name); return Promise.resolve(); },
+    })));
+    const rhmi = Object.assign(new EventEmitter(), {
+        getByName: (n) => makeComp(n),
+        mapEntryState: (uuid, st) => { trace.push('mapEntryState:' + uuid + ':' + st.name); return Promise.resolve(); },
+        openEntryState: (uuid) => { trace.push('openEntryState:' + uuid); return Promise.resolve(); },
+        closeState: () => Promise.resolve(),
+    });
+
+    class FakeOnlineApp extends EventEmitter {
+        constructor() {
+            super();
+            this.rhmiApplication = null;
+            this.appDescription = appJson;
+            this.isInitialized = false;
+            this.appStatusService = {};
+        }
+        start() {
+            trace.push('start');
+            // Simulate ID8 oap-sdk: start() resolves before 'initialized' emits
+            setTimeout(() => {
+                this.rhmiApplication = rhmi;
+                trace.push('emit:initialized');
+                this.emit('initialized');
+            }, 25);
+            return Promise.resolve();
+        }
+        getEntryPoints() {
+            return [{
+                getDescription: () => ({ uuid: epUuid, name: 'SPOTIFY_ENTRY' }),
+                init: () => { trace.push('ep.init'); return Promise.resolve(); },
+                setAvailability: (v) => { trace.push('ep.setAvailability:' + v); return Promise.resolve(); },
+            }];
+        }
+        getVisibilityData() { return { reason: 'ENTRY_POINT' }; }
+        getLastExecutedEntryPointUuid() { return epUuid; }
+        registerActive() { trace.push('registerActive'); return Promise.resolve(); }
+        initialized() { this.isInitialized = true; trace.push('initialized'); return Promise.resolve(); }
+        destroyBundles() { return Promise.resolve(); }
+    }
+
+    const realLoad = Module._load;
+    const mguPath = path.join(stage, 'javascript', 'kit', 'mgu.js');
+    delete require.cache[require.resolve(mguPath)];
+    Module._load = function (req) {
+        if (req === 'oap-sdk') {
+            return {
+                OnlineApp: FakeOnlineApp,
+                logging: { getSDKLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }) },
+            };
+        }
+        return realLoad.apply(this, arguments);
+    };
+    let ctx;
+    try {
+        const mgu = require(mguPath);
+        ctx = await mgu.run({ async start() { trace.push('impl.start'); } });
+    } finally {
+        Module._load = realLoad;
+        delete require.cache[require.resolve(mguPath)];
+    }
+
+    await new Promise((r) => setTimeout(r, 20));
+    assert.ok(ctx && ctx.ui && ctx.ui.isId8, 'Ui detected ID8 via appHmiID8');
+    assert.ok(trace.includes('ep.init'), 'called ep.init()');
+    assert.ok(trace.includes('ep.setAvailability:ENABLED'), 'called ep.setAvailability(ENABLED)');
+    assert.ok(trace.includes('mapEntryState:' + epUuid + ':MAIN'), 'mapped entry state to MAIN');
+    assert.ok(trace.indexOf('registerActive') >= 0 && trace.indexOf('registerActive') < trace.indexOf('initialized'), 'registerActive called before initialized()');
+    assert.ok(trace.includes('openEntryState:' + epUuid), 'opened entry state on launch');
 });
 
 (async () => {
